@@ -1,0 +1,8 @@
+digraph G { graph [bgcolor="white", pad="0.25", nodesep="0.32", ranksep="0.35"]; node [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded,filled", color="#860044", fillcolor="#F9F2F6", margin="0.13,0.08"]; edge [fontname="DejaVu Sans", fontsize=9, color="#475569"];rankdir=TB; user [label="Jugador",shape=oval]; ui [label="Presentación: consola
+input / print"]; main [label="Controlador: main()
+Nivel, reinicio, estadísticas"]; val [label="solicitar_opcion()
+Validación de menú"]; motor [label="jugar_partida()
+Reglas, validación de letras y pistas"]; pro [label="mostrar_progreso() / dibujo()
+Representación del estado"]; bank [label="PALABRAS + random.choice()
+Banco local de conceptos"]; state [label="Estado temporal
+Letras, intentos, pista, victorias"]; user->ui [dir=both]; ui->main [dir=both]; main->val; main->motor [dir=both]; main->bank; motor->pro; motor->state [dir=both]; }
