@@ -25,9 +25,9 @@ python pruebas.py
 En Windows también puede usarse `py ahorcado.py` y `py pruebas.py`.
 
 ## Diseño
-- [Flujo general](diagramas/Flujo_general.png)
-- [Arquitectura](diagramas/Arquitectura.png)
-- [Casos de uso](diagramas/Casos_de_uso.png)
+- [Flujo general](Flujo_general.png)
+- [Arquitectura](Arquitectura.png)
+- [Casos de uso](Casos_de_uso.png)
 
 `main()` coordina partidas; `solicitar_opcion()` valida menús; `jugar_partida()` aplica reglas; `mostrar_progreso()` y `dibujo()` representan el estado.
 
