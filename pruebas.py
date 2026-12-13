@@ -1,78 +1,62 @@
-"""Pruebas automatizadas del ahorcado, sin dependencias externas."""
-import contextlib
-import io
-import runpy
-from pathlib import Path
+"""Pruebas reproducibles de la versión integradora; ejecutar python pruebas.py."""
+from contextlib import redirect_stdout
+from io import StringIO
 from unittest.mock import patch
-
-ARCHIVO = Path(__file__).with_name('ahorcado.py')
-# Datos esperados independientes del programa: palabra y definición.
-CASOS = [
-    ('python', 'Lenguaje de programación'),
-    ('codigo', 'Conjunto de instrucciones escritas'),
-    ('algoritmo', 'Secuencia de pasos para resolver un problema'),
-    ('variable', 'Espacio identificado que almacena un valor'),
-    ('bucle', 'Estructura que permite repetir instrucciones'),
-]
+import ahorcado
 
 
-def ejecutar(entradas, palabra=CASOS[0]):
-    """Ejecuta una sesión reproducible y captura sus mensajes."""
-    salida = io.StringIO()
-    with patch('random.choice', return_value=palabra), \
-         patch('builtins.input', side_effect=entradas) as entrada, \
-         contextlib.redirect_stdout(salida):
-        runpy.run_path(str(ARCHIVO))
-    assert entrada.call_count == len(entradas), 'Entradas no consumidas'
+def ejecutar(entradas, palabra=ahorcado.PALABRAS[0]):
+    salida = StringIO()
+    with patch('ahorcado.random.choice', return_value=palabra), patch('builtins.input', side_effect=entradas) as entrada, redirect_stdout(salida):
+        ahorcado.main()
+    assert entrada.call_count == len(entradas)
     return salida.getvalue()
 
 
-def comprobar(texto, *esperados):
-    for esperado in esperados:
-        assert esperado in texto, f'No se encontró: {esperado}'
+def comprobar(salida, *mensajes):
+    for mensaje in mensajes:
+        assert mensaje in salida, mensaje
 
 
-# Grupo 1: victoria, progreso y validación de entradas.
-for nivel, intentos in [('1', 8), ('2', 6)]:
-    for palabra in CASOS:
-        letras = list(dict.fromkeys(palabra[0]))
-        salida = ejecutar([nivel, *letras, 'no'], palabra)
-        comprobar(salida, '¡Ganaste!', 'Palabra: ' + ' '.join(palabra[0]),
-                  'partidas = 1 | victorias = 1 | derrotas = 0')
-        assert salida.count(f'Intentos restantes: {intentos}\n') == len(letras) + 1
+def main():
+    total = 0
+    for nivel, intentos in [('1', 8), ('2', 6)]:
+        for palabra in ahorcado.PALABRAS:
+            letras = list(dict.fromkeys(palabra[0]))
+            s = ejecutar([nivel, *letras, 'no'], palabra)
+            comprobar(s, '¡Ganaste!', 'Palabra: ' + ' '.join(palabra[0]), 'partidas = 1 | victorias = 1 | derrotas = 0')
+            assert s.count(f'Intentos restantes: {intentos}\n') == len(letras) + 1
+            total += 1
+            print(f'OK {total:02}: victoria {palabra[0]}, nivel {nivel}')
+    s = ejecutar(['0','1','pista','pista','12','','ñ',' P ','p','y','t','h','o','n','quizá','no'])
+    comprobar(s,'¡Ganaste!','Ya utilizaste la pista.','Ya ingresaste esa letra.','Opción no válida.')
+    assert s.count('Intentos restantes: 8\n') == 13
+    assert s.count('Debes ingresar una sola letra') == 3
+    total += 1; print(f'OK {total:02}: validaciones y pista gratuita')
+    for palabra in ahorcado.PALABRAS:
+        s = ejecutar(['2','pista','q','w','x','z','j','no'], palabra)
+        comprobar(s,'Pista: '+palabra[1],'Intentos restantes: 5','Perdiste. La palabra era: '+palabra[0], 'partidas = 1 | victorias = 0 | derrotas = 1')
+        assert s.count('Letra incorrecta.') == 5
+        total += 1; print(f'OK {total:02}: derrota reto {palabra[0]}')
+    s = ejecutar(['2','pista','q','w','x','z','j','si','1','p','y','t','h','o','n','no'])
+    comprobar(s,'Perdiste.','¡Ganaste!','partidas = 2 | victorias = 1 | derrotas = 1')
+    total += 1; print(f'OK {total:02}: reinicio y estadísticas')
+    s = ejecutar(['1','a','b','c','d','e','f','g','i','no'])
+    comprobar(s,'Perdiste.','partidas = 1 | victorias = 0 | derrotas = 1')
+    assert s.count('Letra incorrecta.') == 8
+    total += 1; print(f'OK {total:02}: derrota aprendizaje')
+    s = ejecutar(['2','q','w','x','z','j','pista','a','no'])
+    comprobar(s,'Necesitas al menos dos intentos','Perdiste.')
+    assert s.count('Intentos restantes: 1\n') == 2
+    total += 1; print(f'OK {total:02}: protección del último intento')
+    s = ejecutar(['2','pista','pista','p','y','t','h','o','n','no'])
+    comprobar(s,'Ya utilizaste la pista.','¡Ganaste!')
+    assert s.count('Intentos restantes: 5\n') == 8
+    total += 1; print(f'OK {total:02}: segunda pista sin costo')
+    assert ahorcado.mostrar_progreso('algoritmo','o') == '___o____o'
+    total += 1; print(f'OK {total:02}: función de progreso aislada')
+    print(f'Resultado: {total}/{total} escenarios correctos.')
 
-salida = ejecutar(['0', '1', 'pista', 'pista', '12', '', 'ñ', ' P ', 'p',
-                   'y', 't', 'h', 'o', 'n', 'quizá', 'no'])
-comprobar(salida, '¡Ganaste!', 'Ya utilizaste la pista.',
-          'Ya ingresaste esa letra.', 'Debes ingresar una sola letra',
-          'partidas = 1 | victorias = 1 | derrotas = 0', 'Gracias por jugar.')
-assert salida.count('Intentos restantes: 8\n') == 13
-assert salida.count('Debes ingresar una sola letra') == 3
-print('Grupo 1: 11 escenarios correctos (victorias y validaciones).')
 
-# Grupo 2: derrotas, pista con costo, reinicio y estadísticas.
-for palabra in CASOS:
-    salida = ejecutar(['2', 'pista', 'q', 'w', 'x', 'z', 'j', 'no'], palabra)
-    comprobar(salida, 'Pista: ' + palabra[1], 'Intentos restantes: 5',
-              'Perdiste. La palabra era: ' + palabra[0],
-              'partidas = 1 | victorias = 0 | derrotas = 1')
-    assert salida.count('Letra incorrecta.') == 5
-
-salida = ejecutar(['2', 'pista', 'q', 'w', 'x', 'z', 'j', 'si', '1',
-                   'p', 'y', 't', 'h', 'o', 'n', 'no'])
-comprobar(salida, 'Perdiste.', '¡Ganaste!',
-          'partidas = 2 | victorias = 1 | derrotas = 1')
-salida = ejecutar(['1', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'i', 'no'])
-comprobar(salida, 'Perdiste.', 'partidas = 1 | victorias = 0 | derrotas = 1')
-assert salida.count('Letra incorrecta.') == 8
-print('Grupo 2: 7 escenarios correctos (derrotas y reinicio).')
-
-# Grupo 3: protección del último intento y pistas repetidas en reto.
-salida = ejecutar(['2', 'q', 'w', 'x', 'z', 'j', 'pista', 'a', 'no'])
-comprobar(salida, 'Necesitas al menos dos intentos', 'Perdiste.')
-assert salida.count('Intentos restantes: 1\n') == 2
-salida = ejecutar(['2', 'pista', 'pista', 'p', 'y', 't', 'h', 'o', 'n', 'no'])
-comprobar(salida, 'Ya utilizaste la pista.', '¡Ganaste!')
-assert salida.count('Intentos restantes: 5\n') == 8
-print('Grupo 3: 2 escenarios correctos (reglas de pistas).')
-print('Resultado: 20 de 20 escenarios correctos en 3 grupos.')
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,22 @@
+OK 01: victoria python, nivel 1
+OK 02: victoria codigo, nivel 1
+OK 03: victoria algoritmo, nivel 1
+OK 04: victoria variable, nivel 1
+OK 05: victoria bucle, nivel 1
+OK 06: victoria python, nivel 2
+OK 07: victoria codigo, nivel 2
+OK 08: victoria algoritmo, nivel 2
+OK 09: victoria variable, nivel 2
+OK 10: victoria bucle, nivel 2
+OK 11: validaciones y pista gratuita
+OK 12: derrota reto python
+OK 13: derrota reto codigo
+OK 14: derrota reto algoritmo
+OK 15: derrota reto variable
+OK 16: derrota reto bucle
+OK 17: reinicio y estadísticas
+OK 18: derrota aprendizaje
+OK 19: protección del último intento
+OK 20: segunda pista sin costo
+OK 21: función de progreso aislada
+Resultado: 21/21 escenarios correctos.
